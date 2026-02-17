@@ -5,7 +5,6 @@ import { Wand2, Download, FileText, FileJson } from "lucide-react"
 import jsPDF from "jspdf"
 import autoTable from "jspdf-autotable"
 import { saveAs } from "file-saver"
-import * as htmlToDocx from 'html-to-docx'
 
 import type { SimulationResult, SimulationInput } from "@/lib/types"
 import { Button } from "@/components/ui/button"
@@ -84,6 +83,8 @@ export default function ResultActions({ result, simulationInput }: ResultActions
   };
 
   const generateWordDoc = async () => {
+    const htmlToDocx = (await import('html-to-docx')).default;
+    
     const contentHtml = `
       <h1>${result.algorithm} Simulation Results</h1>
       <p>Generated on: ${new Date().toLocaleString()}</p>
