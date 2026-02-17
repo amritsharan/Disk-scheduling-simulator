@@ -7,16 +7,21 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Skeleton } from '@/components/ui/skeleton';
 import { format } from 'date-fns';
-import { useMemo } from 'react';
+import { useMemo, useState, useEffect } from 'react';
 import type { LoginHistory } from '@/lib/types';
 import { useRouter } from 'next/navigation';
 
 function LoginHistoryItem({ history }: { history: LoginHistory & { id: string } }) {
-  const loginDate = (history.timestamp as any)?.toDate ? (history.timestamp as any).toDate() : new Date();
+  const [isClient, setIsClient] = useState(false);
+  useEffect(() => {
+    setIsClient(true);
+  }, []);
+
+  const loginDate = (history.timestamp as any)?.toDate ? (history.timestamp as any).toDate() : new Date(history.timestamp);
 
   return (
     <TableRow>
-      <TableCell>{format(loginDate, "PPP p")}</TableCell>
+      <TableCell>{isClient ? format(loginDate, "PPP p") : <Skeleton className="h-4 w-[250px]" />}</TableCell>
       <TableCell className="font-mono text-xs">{history.userAgent}</TableCell>
     </TableRow>
   );
