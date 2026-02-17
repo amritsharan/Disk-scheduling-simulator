@@ -1,10 +1,9 @@
 "use client"
 
 import { useState } from "react"
-import { Wand2, Download, FileText, FileJson } from "lucide-react"
+import { Wand2, FileText } from "lucide-react"
 import jsPDF from "jspdf"
 import autoTable from "jspdf-autotable"
-import { saveAs } from "file-saver"
 
 import type { SimulationResult, SimulationInput } from "@/lib/types"
 import { Button } from "@/components/ui/button"
@@ -82,34 +81,6 @@ export default function ResultActions({ result, simulationInput }: ResultActions
     doc.save(`${result.algorithm}_simulation_${Date.now()}.pdf`);
   };
 
-  const generateWordDoc = async () => {
-    const htmlToDocx = (await import('html-to-docx')).default;
-    
-    const contentHtml = `
-      <h1>${result.algorithm} Simulation Results</h1>
-      <p>Generated on: ${new Date().toLocaleString()}</p>
-      <h2>Metrics</h2>
-      <table border="1" cellpadding="5" cellspacing="0" style="width:100%; border-collapse: collapse;">
-        <tr><td style="font-weight:bold;">Algorithm</td><td>${result.algorithm}</td></tr>
-        <tr><td style="font-weight:bold;">Total Head Movement</td><td>${result.totalMovement} tracks</td></tr>
-        <tr><td style="font-weight:bold;">Average Seek Time</td><td>${result.avgSeekTime} tracks/request</td></tr>
-        <tr><td style="font-weight:bold;">Total Seek Time</td><td>${result.totalSeekTime} ms</td></tr>
-        <tr><td style="font-weight:bold;">Time Complexity</td><td>${result.timeComplexity}</td></tr>
-      </table>
-      <h2>Seek Sequence</h2>
-      <p>${result.seekSequence.join(' → ')}</p>
-    `;
-
-    const fileBuffer = await htmlToDocx(contentHtml, undefined, {
-        table: { row: { cantSplit: true } },
-        footer: true,
-        pageNumber: true,
-    });
-
-    saveAs(fileBuffer as Blob, `${result.algorithm}_simulation_${Date.now()}.docx`);
-  }
-
-
   return (
     <div className="flex flex-wrap items-center gap-2 mt-6">
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
@@ -148,10 +119,6 @@ export default function ResultActions({ result, simulationInput }: ResultActions
       <Button variant="outline" onClick={generatePdf}>
         <FileText className="mr-2 h-4 w-4" />
         Download PDF
-      </Button>
-      <Button variant="outline" onClick={generateWordDoc}>
-        <FileJson className="mr-2 h-4 w-4" />
-        Download Word
       </Button>
     </div>
   )

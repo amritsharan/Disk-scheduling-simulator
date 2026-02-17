@@ -30,23 +30,6 @@ const nextConfig: NextConfig = {
       },
     ],
   },
-  webpack: (config) => {
-    config.resolve.fallback = {
-      ...config.resolve.fallback,
-      fs: false,
-      crypto: false,
-      path: false,
-      util: false,
-      stream: false,
-      http: false,
-      https: false,
-      zlib: false,
-      url: false,
-      punycode: false,
-      events: false,
-    };
-    return config;
-  },
 };
 
 export default nextConfig;
