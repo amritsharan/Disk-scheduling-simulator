@@ -16,7 +16,7 @@ import { simulationFormSchema, type SimulationFormValues } from '@/lib/schema';
 
 export default function Home() {
   const [results, setResults] = useState<SimulationResult[] | null>(null);
-  const [simulationKey, setSimulationKey] = useState(Date.now());
+  const [simulationKey, setSimulationKey] = useState(1);
 
   const form = useForm<SimulationFormValues>({
     resolver: zodResolver(simulationFormSchema),
