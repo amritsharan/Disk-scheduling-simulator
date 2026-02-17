@@ -5,7 +5,7 @@ import { zodResolver } from "@hookform/resolvers/zod"
 import { useForm, type SubmitHandler } from "react-hook-form"
 
 import type { SimulationResult, SimulationInput } from '@/lib/types';
-import { runAllSimulations } from '@/lib/algorithms';
+import { runSimulations } from '@/lib/algorithms';
 import SimulationControls from '@/components/simulation-controls';
 import ResultsDisplay from '@/components/results-display';
 import ComparisonTable from '@/components/comparison-table';
@@ -21,6 +21,7 @@ export default function Home() {
   const form = useForm<SimulationFormValues>({
     resolver: zodResolver(simulationFormSchema),
     defaultValues: {
+      algorithm: "ALL",
       totalTracks: 200,
       requestString: "82, 170, 43, 140, 24, 16, 190",
       initialHead: 50,
@@ -36,7 +37,7 @@ export default function Home() {
       requests,
     };
 
-    const simulationResults = runAllSimulations(simulationInput);
+    const simulationResults = runSimulations(simulationInput);
     setResults(simulationResults);
     setSimulationKey(Date.now());
   };
@@ -52,7 +53,7 @@ export default function Home() {
           <div className="lg:col-span-8 xl:col-span-9">
             {results ? (
               <div className="space-y-8">
-                <ComparisonTable results={results} />
+                {results.length > 1 && <ComparisonTable results={results} />}
                 <ResultsDisplay results={results} key={simulationKey} />
               </div>
             ) : (

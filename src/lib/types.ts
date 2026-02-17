@@ -19,6 +19,7 @@ export type SimulationInput = {
   requests: number[];
   initialHead: number;
   direction: Direction;
+  algorithm: Algorithm | 'ALL';
 };
 
 export type SimulationResult = {
@@ -28,4 +29,10 @@ export type SimulationResult = {
   avgSeekTime: number;
   totalSeekTime: number;
   timeComplexity: string;
+};
+
+export type LoginHistory = {
+  id: string;
+  timestamp: Date;
+  userAgent: string;
 };

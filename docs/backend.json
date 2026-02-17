@@ -1,0 +1,60 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "User Profile",
+      "description": "Represents a user's profile information.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "The user's email address."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "The user's display name."
+        },
+        "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "The timestamp when the user account was created."
+        }
+      },
+      "required": ["email", "createdAt"]
+    },
+    "LoginHistory": {
+      "title": "Login History",
+      "description": "Represents a single login event for a user.",
+      "type": "object",
+      "properties": {
+        "timestamp": {
+          "type": "string",
+          "format": "date-time",
+          "description": "The timestamp of the login event."
+        },
+        "userAgent": {
+          "type": "string",
+          "description": "The user agent string of the client."
+        }
+      },
+      "required": ["timestamp"]
+    }
+  },
+  "auth": {
+    "providers": ["email"]
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/backend/entities/UserProfile"
+      },
+      "description": "Stores user profile information."
+    },
+    "/users/{userId}/loginHistory/{loginHistoryId}": {
+      "schema": {
+        "$ref": "#/backend/entities/LoginHistory"
+      },
+      "description": "Stores the login history for a specific user."
+    }
+  }
+}

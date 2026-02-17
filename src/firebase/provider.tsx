@@ -1,0 +1,41 @@
+
+'use client';
+
+import { createContext, useContext, type ReactNode } from 'react';
+import type { FirebaseApp } from 'firebase/app';
+import type { Auth } from 'firebase/auth';
+import type { Firestore } from 'firebase/firestore';
+import { FirebaseErrorListener } from '@/components/FirebaseErrorListener';
+
+interface FirebaseContextValue {
+  firebaseApp: FirebaseApp | null;
+  auth: Auth | null;
+  firestore: Firestore | null;
+}
+
+const FirebaseContext = createContext<FirebaseContextValue>({
+  firebaseApp: null,
+  auth: null,
+  firestore: null,
+});
+
+export const FirebaseProvider = ({
+  children,
+  value,
+}: {
+  children: ReactNode;
+  value: FirebaseContextValue;
+}) => {
+  return (
+    <FirebaseContext.Provider value={value}>
+      {children}
+      <FirebaseErrorListener />
+    </FirebaseContext.Provider>
+  );
+};
+
+export const useFirebaseApp = () => useContext(FirebaseContext)?.firebaseApp;
+export const useAuth = () => useContext(FirebaseContext)?.auth;
+export const useFirestore = () => useContext(FirebaseContext)?.firestore;
+// A general hook to get all services
+export const useFirebase = () => useContext(FirebaseContext);

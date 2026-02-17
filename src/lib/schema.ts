@@ -1,6 +1,10 @@
 import { z } from "zod";
+import type { Algorithm } from "./types";
+
+const algorithms: [Algorithm | 'ALL', ...(Algorithm | 'ALL')[]] = ["ALL", "FCFS", "SSTF", "SCAN", "C-SCAN", "LOOK", "C-LOOK"];
 
 export const simulationFormSchema = z.object({
+  algorithm: z.enum(algorithms),
   totalTracks: z.coerce.number().min(1, "Must be at least 1").max(10000, "Must be 10000 or less"),
   requestString: z.string().refine(val => {
     if (val.trim() === "") return true;

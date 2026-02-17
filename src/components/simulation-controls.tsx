@@ -4,7 +4,7 @@ import type { UseFormReturn, SubmitHandler } from "react-hook-form"
 import { Wand2, ChevronLeft, ChevronRight } from "lucide-react"
 
 import { generateRequests } from "@/lib/request-generator"
-import type { SimulationMode } from "@/lib/types"
+import type { SimulationMode, Algorithm } from "@/lib/types"
 
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -18,6 +18,17 @@ interface SimulationControlsProps {
   form: UseFormReturn<SimulationFormValues>;
   onSubmit: SubmitHandler<SimulationFormValues>;
 }
+
+const algorithms: { value: Algorithm | 'ALL', label: string }[] = [
+    { value: 'ALL', label: 'All Algorithms' },
+    { value: 'FCFS', label: 'FCFS' },
+    { value: 'SSTF', label: 'SSTF' },
+    { value: 'SCAN', label: 'SCAN' },
+    { value: 'C-SCAN', label: 'C-SCAN' },
+    { value: 'LOOK', label: 'LOOK' },
+    { value: 'C-LOOK', label: 'C-LOOK' },
+];
+
 
 export default function SimulationControls({ form, onSubmit }: SimulationControlsProps) {
   const handleGenerateRequests = (mode: SimulationMode) => {
@@ -34,6 +45,28 @@ export default function SimulationControls({ form, onSubmit }: SimulationControl
       <CardContent>
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+            <FormField
+              control={form.control}
+              name="algorithm"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Algorithm</FormLabel>
+                  <Select onValueChange={field.onChange} defaultValue={field.value}>
+                    <FormControl>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select an algorithm" />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      {algorithms.map(algo => (
+                        <SelectItem key={algo.value} value={algo.value}>{algo.label}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
             <FormField
               control={form.control}
               name="totalTracks"
