@@ -13,8 +13,8 @@ import type { SimulationResult } from '@/lib/types';
 const ExplainMovementInputSchema = z.object({
   algorithm: z.string().describe('The name of the disk scheduling algorithm used.'),
   initialHead: z.number().describe('The initial position of the disk head.'),
-  requests: z.array(z.number()).describe('The queue of I/O requests.'),
-  seekSequence: z.array(z.number()).describe('The sequence of tracks visited by the head.'),
+  requests: z.string().describe('The queue of I/O requests as a comma-separated string.'),
+  seekSequence: z.string().describe('The sequence of tracks visited by the head, separated by arrows.'),
   totalMovement: z.number().describe('The total number of tracks the head moved.'),
    direction: z.string().optional().describe('The initial direction of head movement for SCAN/LOOK algorithms.'),
 });
@@ -83,8 +83,8 @@ export async function explainMovement(
     const input: ExplainMovementInput = {
         algorithm: result.algorithm,
         initialHead,
-        requests,
-        seekSequence: result.seekSequence,
+        requests: requests.join(', '),
+        seekSequence: result.seekSequence.join(' → '),
         totalMovement: result.totalMovement,
         direction,
     };
