@@ -1,12 +1,14 @@
-import type { SimulationResult } from "@/lib/types";
+import type { SimulationResult, SimulationInput } from "@/lib/types";
 import HeadMovementChart from "./head-movement-chart";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import ResultActions from "./result-actions";
 
 interface AlgorithmResultCardProps {
   result: SimulationResult;
+  simulationInput: SimulationInput;
 }
 
-export default function AlgorithmResultCard({ result }: AlgorithmResultCardProps) {
+export default function AlgorithmResultCard({ result, simulationInput }: AlgorithmResultCardProps) {
   return (
     <Card>
       <CardHeader>
@@ -46,6 +48,8 @@ export default function AlgorithmResultCard({ result }: AlgorithmResultCardProps
           <h4 className="font-semibold mb-2">Head Movement Graph</h4>
           <HeadMovementChart seekSequence={result.seekSequence} />
         </div>
+        
+        <ResultActions result={result} simulationInput={simulationInput} />
       </CardContent>
     </Card>
   );

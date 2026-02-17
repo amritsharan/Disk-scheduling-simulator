@@ -1,12 +1,13 @@
-import type { SimulationResult } from "@/lib/types";
+import type { SimulationResult, SimulationInput } from "@/lib/types";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import AlgorithmResultCard from "./algorithm-result-card";
 
 interface ResultsDisplayProps {
   results: SimulationResult[];
+  simulationInput: SimulationInput;
 }
 
-export default function ResultsDisplay({ results }: ResultsDisplayProps) {
+export default function ResultsDisplay({ results, simulationInput }: ResultsDisplayProps) {
   if (!results || results.length === 0) {
     return null;
   }
@@ -22,7 +23,7 @@ export default function ResultsDisplay({ results }: ResultsDisplayProps) {
       </TabsList>
       {results.map((result) => (
         <TabsContent key={result.algorithm} value={result.algorithm}>
-          <AlgorithmResultCard result={result} />
+          <AlgorithmResultCard result={result} simulationInput={simulationInput} />
         </TabsContent>
       ))}
     </Tabs>

@@ -16,7 +16,7 @@ import { simulationFormSchema, type SimulationFormValues } from '@/lib/schema';
 
 export default function Home() {
   const [results, setResults] = useState<SimulationResult[] | null>(null);
-  const [simulationKey, setSimulationKey] = useState(1);
+  const [simulationInput, setSimulationInput] = useState<SimulationInput | null>(null);
 
   const form = useForm<SimulationFormValues>({
     resolver: zodResolver(simulationFormSchema),
@@ -32,14 +32,14 @@ export default function Home() {
   const onSubmit: SubmitHandler<SimulationFormValues> = (data) => {
     const requests = data.requestString.split(',').map(n => parseInt(n.trim(), 10)).filter(n => !isNaN(n));
     
-    const simulationInput: SimulationInput = {
+    const currentSimulationInput: SimulationInput = {
       ...data,
       requests,
     };
 
-    const simulationResults = runSimulations(simulationInput);
+    setSimulationInput(currentSimulationInput);
+    const simulationResults = runSimulations(currentSimulationInput);
     setResults(simulationResults);
-    setSimulationKey(Date.now());
   };
 
   return (
@@ -51,10 +51,10 @@ export default function Home() {
             <SimulationControls form={form} onSubmit={onSubmit} />
           </div>
           <div className="lg:col-span-8 xl:col-span-9">
-            {results ? (
+            {results && simulationInput ? (
               <div className="space-y-8">
                 {results.length > 1 && <ComparisonTable results={results} />}
-                <ResultsDisplay results={results} key={simulationKey} />
+                <ResultsDisplay results={results} simulationInput={simulationInput} />
               </div>
             ) : (
                <div className="flex items-center justify-center h-full bg-card rounded-lg border border-dashed shadow-sm min-h-[400px]">
