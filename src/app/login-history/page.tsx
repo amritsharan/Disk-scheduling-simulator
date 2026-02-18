@@ -1,13 +1,13 @@
 'use client';
 
-import { useUser, useCollection, useFirestore } from '@/firebase';
+import { useUser, useCollection, useFirestore, useMemoFirebase } from '@/firebase';
 import { collection, query, orderBy, limit } from 'firebase/firestore';
 import { Header } from '@/components/header';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Skeleton } from '@/components/ui/skeleton';
 import { format } from 'date-fns';
-import { useMemo, useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import type { LoginHistory } from '@/lib/types';
 import { useRouter } from 'next/navigation';
 
@@ -28,11 +28,11 @@ function LoginHistoryItem({ history }: { history: LoginHistory & { id: string } 
 }
 
 export default function LoginHistoryPage() {
-  const { user, loading: userLoading } = useUser();
+  const { user, isUserLoading: userLoading } = useUser();
   const firestore = useFirestore();
   const router = useRouter();
 
-  const historyQuery = useMemo(() => {
+  const historyQuery = useMemoFirebase(() => {
     if (!user || !firestore) return null;
     return query(
         collection(firestore, 'users', user.uid, 'loginHistory'), 
@@ -41,7 +41,7 @@ export default function LoginHistoryPage() {
     );
   }, [user, firestore]);
 
-  const { data: loginHistory, loading: historyLoading } = useCollection(historyQuery);
+  const { data: loginHistory, isLoading: historyLoading } = useCollection(historyQuery);
 
   if (userLoading) {
     return (
