@@ -31,9 +31,15 @@ function LoginHistoryItem({ history }: { history: LoginHistory & { id: string } 
 }
 
 export default function LoginHistoryPage() {
-  const { user, isUserLoading: userLoading } = useUser();
+  const { user, isUserLoading } = useUser();
   const firestore = useFirestore();
   const router = useRouter();
+
+  useEffect(() => {
+    if (!isUserLoading && !user) {
+      router.replace('/signin');
+    }
+  }, [user, isUserLoading, router]);
 
   const historyQuery = useMemoFirebase(() => {
     if (!user || !firestore) return null;
@@ -46,20 +52,15 @@ export default function LoginHistoryPage() {
 
   const { data: loginHistory, isLoading: historyLoading } = useCollection(historyQuery);
 
-  if (userLoading) {
+  if (isUserLoading || (!user && !isUserLoading)) {
     return (
       <div className="flex flex-col min-h-screen">
         <Header />
         <main className="flex-grow container mx-auto p-4 md:p-8 flex items-center justify-center">
-          <p>Loading user...</p>
+          <p>Loading...</p>
         </main>
       </div>
     )
-  }
-
-  if (!user && !userLoading) {
-    router.replace('/signin');
-    return null;
   }
 
   return (
