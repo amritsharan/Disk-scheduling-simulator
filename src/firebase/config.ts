@@ -1,15 +1,8 @@
-
-import type { FirebaseOptions } from "firebase/app";
-
-// IMPORTANT: This is a placeholder configuration.
-// Replace this with your actual Firebase project configuration.
-// You can get this from the Firebase Console:
-// Project settings > General > Your apps > Web app > Firebase SDK snippet > Config
-export const firebaseConfig: FirebaseOptions = {
-  apiKey: "AIzaSyXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX",
-  authDomain: "your-project-id.firebaseapp.com",
-  projectId: "your-project-id",
-  storageBucket: "your-project-id.appspot.com",
-  messagingSenderId: "your-sender-id",
-  appId: "1:your-sender-id:web:your-app-id",
+export const firebaseConfig = {
+  "projectId": "studio-5633213644-def8f",
+  "appId": "1:381980888335:web:b12c4cfad1efb292d8c27a",
+  "apiKey": "AIzaSyC5_JN5viezvpPu4hIbeFIasH_VNT5-eWY",
+  "authDomain": "studio-5633213644-def8f.firebaseapp.com",
+  "measurementId": "",
+  "messagingSenderId": "381980888335"
 };

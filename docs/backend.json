@@ -1,60 +1,156 @@
 {
   "entities": {
-    "UserProfile": {
-      "title": "User Profile",
-      "description": "Represents a user's profile information.",
+    "SimulationInput": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "SimulationInput",
       "type": "object",
+      "description": "Represents a set of input parameters provided by the user for a disk scheduling simulation run.",
       "properties": {
-        "email": {
+        "id": {
           "type": "string",
-          "format": "email",
-          "description": "The user's email address."
+          "description": "Unique identifier for the SimulationInput entity."
         },
-        "displayName": {
+        "simulationName": {
           "type": "string",
-          "description": "The user's display name."
+          "description": "An optional user-defined name for this simulation input configuration."
+        },
+        "totalTracks": {
+          "type": "number",
+          "description": "The total number of disk tracks available on the simulated disk."
+        },
+        "requestQueue": {
+          "type": "array",
+          "description": "An ordered list of disk I/O requests, where each item is a track number.",
+          "items": {
+            "type": "number"
+          }
+        },
+        "initialHeadPosition": {
+          "type": "number",
+          "description": "The starting position of the disk head."
+        },
+        "direction": {
+          "type": "string",
+          "description": "The initial direction of the disk head for SCAN-based algorithms ('left' or 'right')."
         },
         "createdAt": {
-            "type": "string",
-            "format": "date-time",
-            "description": "The timestamp when the user account was created."
+          "type": "string",
+          "description": "The timestamp when this simulation input was recorded.",
+          "format": "date-time"
         }
       },
-      "required": ["email", "createdAt"]
+      "required": [
+        "id",
+        "totalTracks",
+        "requestQueue",
+        "initialHeadPosition",
+        "direction"
+      ]
     },
-    "LoginHistory": {
-      "title": "Login History",
-      "description": "Represents a single login event for a user.",
+    "SimulationResult": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "SimulationResult",
       "type": "object",
+      "description": "Stores the calculated results and performance metrics for a specific disk scheduling algorithm run against a particular simulation input.",
       "properties": {
-        "timestamp": {
+        "id": {
           "type": "string",
-          "format": "date-time",
-          "description": "The timestamp of the login event."
+          "description": "Unique identifier for the SimulationResult entity."
         },
-        "userAgent": {
+        "simulationInputId": {
           "type": "string",
-          "description": "The user agent string of the client."
+          "description": "Reference to SimulationInput. (Relationship: SimulationInput 1:N SimulationResult)"
+        },
+        "algorithmName": {
+          "type": "string",
+          "description": "The name of the disk scheduling algorithm used (e.g., 'FCFS', 'SSTF', 'SCAN')."
+        },
+        "seekSequence": {
+          "type": "array",
+          "description": "The ordered list of track numbers showing the head's movement to service requests.",
+          "items": {
+            "type": "number"
+          }
+        },
+        "totalHeadMovement": {
+          "type": "number",
+          "description": "The total distance the disk head traveled in tracks."
+        },
+        "averageSeekTime": {
+          "type": "number",
+          "description": "The average time taken for each seek operation."
+        },
+        "totalSeekTimeMs": {
+          "type": "number",
+          "description": "The total seek time for the entire sequence in milliseconds, assuming 1 track movement = 1 ms."
+        },
+        "timeComplexityDescription": {
+          "type": "string",
+          "description": "A description of the algorithm's time complexity, e.g., 'O(N) for processing N requests'."
+        },
+        "processedAt": {
+          "type": "string",
+          "description": "The timestamp when these results were generated.",
+          "format": "date-time"
         }
       },
-      "required": ["timestamp"]
+      "required": [
+        "id",
+        "simulationInputId",
+        "algorithmName",
+        "seekSequence",
+        "totalHeadMovement",
+        "averageSeekTime",
+        "totalSeekTimeMs",
+        "timeComplexityDescription"
+      ]
     }
   },
   "auth": {
-    "providers": ["email"]
+    "providers": [
+      "password",
+      "anonymous"
+    ]
   },
   "firestore": {
-    "/users/{userId}": {
-      "schema": {
-        "$ref": "#/backend/entities/UserProfile"
+    "structure": [
+      {
+        "path": "/users/{userId}/simulationInputs",
+        "definition": {
+          "entityName": "SimulationInput",
+          "schema": {
+            "$ref": "#/backend/entities/SimulationInput"
+          },
+          "description": "Stores individual simulation input configurations created by a specific user. This collection is private to the user. Includes denormalized 'userId' from the path for authorization independence.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user who owns these simulation inputs."
+            }
+          ]
+        }
       },
-      "description": "Stores user profile information."
-    },
-    "/users/{userId}/loginHistory/{loginHistoryId}": {
-      "schema": {
-        "$ref": "#/backend/entities/LoginHistory"
-      },
-      "description": "Stores the login history for a specific user."
-    }
+      {
+        "path": "/users/{userId}/simulationInputs/{simulationInputId}/simulationResults",
+        "definition": {
+          "entityName": "SimulationResult",
+          "schema": {
+            "$ref": "#/backend/entities/SimulationResult"
+          },
+          "description": "Stores the results and performance metrics for a specific simulation algorithm run against a particular SimulationInput. These results are private to the user and tied to a specific input. Includes denormalized 'userId' and 'simulationInputId' from the path for authorization independence and contextual linking.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user who owns the parent simulation input and these results."
+            },
+            {
+              "name": "simulationInputId",
+              "description": "The unique identifier of the parent SimulationInput configuration these results belong to."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "The proposed Firestore structure prioritizes user data isolation, strong authorization independence, and efficient querying, aligning with all core design principles and strategy mandates. Each user will have their own dedicated section for simulation inputs and results.\n\n**Authorization Independence (CRITICAL):** Authorization independence is achieved primarily through hierarchical path-based ownership. Every `SimulationInput` document will reside under a specific user's path (`/users/{userId}/simulationInputs/{simulationInputId}`). Similarly, every `SimulationResult` document will be nested under a specific `SimulationInput` (`/users/{userId}/simulationInputs/{simulationInputId}/simulationResults/{simulationResultId}`). This means the `userId` is explicitly part of the document's path. Firestore security rules can directly compare `request.auth.uid` with the `{userId}` wildcard in the path, without needing to perform any `get()` operations on parent documents. This design prevents atomic operation breakdowns and simplifies rule debugging, as authorization for any document in these subcollections is self-contained within its full path.\n\n**QAPs (Rules are not Filters):** This structure inherently supports secure and efficient `list` operations (Query as a Proxy to Security Rules). For a user to retrieve their simulation inputs, they would query `/users/{request.auth.uid}/simulationInputs`. The security rules would permit `list` operations only if `request.auth.uid == userId`. Since the `userId` is a segment in the path, Firestore can enforce this security efficiently at the query level, ensuring that users can only list their own documents without needing to download and filter unauthorized data. The same logic applies to `SimulationResult` documents; a user can list all results for a specific simulation input by querying `/users/{request.auth.uid}/simulationInputs/{simulationInputId}/simulationResults`, with rules enforcing `request.auth.uid == userId`."
   }
 }
