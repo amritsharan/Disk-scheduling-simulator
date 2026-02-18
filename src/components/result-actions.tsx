@@ -43,7 +43,7 @@ export default function ResultActions({ result, simulationInput }: ResultActions
       setExplanation(generatedExplanation)
     } catch (error) {
       console.error("Failed to get AI explanation:", error)
-      setExplanation("Sorry, I couldn't generate an explanation at this time. Please check your API configuration.")
+      setExplanation("Sorry, I couldn't generate an explanation at this time. Please check your API configuration or region availability in the Google Cloud Console.")
     } finally {
       setIsLoading(false)
     }
