@@ -1,5 +1,46 @@
 {
   "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "type": "object",
+      "description": "Represents the profile information for a user.",
+      "properties": {
+        "displayName": {
+          "type": "string"
+        },
+        "email": {
+          "type": "string",
+          "format": "email"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "displayName",
+        "email",
+        "createdAt"
+      ]
+    },
+    "LoginHistory": {
+      "title": "LoginHistory",
+      "type": "object",
+      "description": "Represents a single login event for a user.",
+      "properties": {
+        "timestamp": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "userAgent": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "timestamp",
+        "userAgent"
+      ]
+    },
     "SimulationRun": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "SimulationRun",
@@ -133,6 +174,42 @@
   },
   "firestore": {
     "structure": [
+      {
+        "path": "/users/{userId}",
+        "definition": {
+          "entityName": "UserProfile",
+          "schema": {
+            "$ref": "#/backend/entities/UserProfile"
+          },
+          "description": "User profile document.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "User ID."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/loginHistory/{historyId}",
+        "definition": {
+          "entityName": "LoginHistory",
+          "schema": {
+            "$ref": "#/backend/entities/LoginHistory"
+          },
+          "description": "User login history record.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "User ID."
+            },
+            {
+              "name": "historyId",
+              "description": "History record ID."
+            }
+          ]
+        }
+      },
       {
         "path": "/users/{userId}/simulationRuns/{simulationRunId}",
         "definition": {

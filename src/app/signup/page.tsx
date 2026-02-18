@@ -16,6 +16,8 @@ import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
 import { Disc3 } from 'lucide-react';
 import { useAuth, useFirestore } from '@/firebase';
+import { errorEmitter } from '@/firebase/error-emitter';
+import { FirestorePermissionError } from '@/firebase/errors';
 
 
 const formSchema = z.object({
@@ -60,11 +62,23 @@ export default function SignUpPage() {
         displayName: data.displayName,
       });
 
-      await setDoc(doc(firestore, 'users', user.uid), {
+      const userRef = doc(firestore, 'users', user.uid);
+      const profileData = {
         displayName: data.displayName,
         email: data.email,
         createdAt: serverTimestamp(),
-      });
+      };
+
+      // Non-blocking write to Firestore
+      setDoc(userRef, profileData)
+        .catch(async (serverError) => {
+          const permissionError = new FirestorePermissionError({
+            path: userRef.path,
+            operation: 'create',
+            requestResourceData: profileData,
+          });
+          errorEmitter.emit('permission-error', permissionError);
+        });
       
       toast({
         title: 'Account created!',

@@ -53,42 +53,47 @@ service cloud.firestore {
     // --- COLLECTION RULES ---
 
     /**
-     * @description Rules for SimulationRun documents.
-     * @path /users/{userId}/simulationRuns/{simulationRunId}
-     * @allow (create) If auth.uid matches path {userId}.
-     * @deny (list) If auth.uid does not match path {userId}.
-     * @principle Restricts access to a user's own data tree via path-based ownership.
+     * @description Rules for User documents.
      */
-    match /users/{userId}/simulationRuns/{simulationRunId} {
-      allow get, list: if isOwner(userId);
+    match /users/{userId} {
+      allow get: if isOwner(userId);
       allow create: if isOwner(userId);
-      allow update, delete: if isExistingOwner(userId);
+      allow update: if isOwner(userId);
 
       /**
-       * @description Rules for AlgorithmResult documents.
-       * @path /users/{userId}/simulationRuns/{simulationRunId}/algorithmResults/{algorithmResultId}
-       * @allow (create) If auth.uid matches path and data.ownerId matches path.
-       * @deny (update) If attempt is made to change the 'ownerId' field.
-       * @principle Uses denormalized ownership fields for high-performance authorization.
+       * @description Rules for LoginHistory documents.
        */
-      match /algorithmResults/{algorithmResultId} {
+      match /loginHistory/{historyId} {
         allow get, list: if isOwner(userId);
-        allow create: if isOwner(userId) && isRelationalFieldValid(request.resource.data.ownerId, userId);
-        allow update: if isExistingOwner(userId) && isImmutable('ownerId');
-        allow delete: if isExistingOwner(userId);
+        allow create: if isOwner(userId);
+      }
+
+      /**
+       * @description Rules for SimulationRun documents.
+       */
+      match /simulationRuns/{simulationRunId} {
+        allow get, list: if isOwner(userId);
+        allow create: if isOwner(userId);
+        allow update, delete: if isExistingOwner(userId);
 
         /**
-         * @description Rules for SeekSequenceStep documents.
-         * @path /users/{userId}/simulationRuns/{simulationRunId}/algorithmResults/{algorithmResultId}/seekSequenceSteps/{seekSequenceStepId}
-         * @allow (create) If auth.uid matches path and data.ownerId matches path.
-         * @deny (get) If auth.uid does not match path {userId}.
-         * @principle Enforces relational integrity across deeply nested subcollections.
+         * @description Rules for AlgorithmResult documents.
          */
-        match /seekSequenceSteps/{seekSequenceStepId} {
+        match /algorithmResults/{algorithmResultId} {
           allow get, list: if isOwner(userId);
           allow create: if isOwner(userId) && isRelationalFieldValid(request.resource.data.ownerId, userId);
           allow update: if isExistingOwner(userId) && isImmutable('ownerId');
           allow delete: if isExistingOwner(userId);
+
+          /**
+           * @description Rules for SeekSequenceStep documents.
+           */
+          match /seekSequenceSteps/{seekSequenceStepId} {
+            allow get, list: if isOwner(userId);
+            allow create: if isOwner(userId) && isRelationalFieldValid(request.resource.data.ownerId, userId);
+            allow update: if isExistingOwner(userId) && isImmutable('ownerId');
+            allow delete: if isExistingOwner(userId);
+          }
         }
       }
     }

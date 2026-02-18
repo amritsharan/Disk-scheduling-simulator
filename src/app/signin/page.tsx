@@ -7,7 +7,7 @@ import { useForm, type SubmitHandler } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { signInWithEmailAndPassword } from 'firebase/auth';
-import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
+import { collection, doc, setDoc, serverTimestamp } from 'firebase/firestore';
 
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -16,6 +16,8 @@ import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
 import { Disc3 } from 'lucide-react';
 import { useAuth, useFirestore } from '@/firebase';
+import { errorEmitter } from '@/firebase/error-emitter';
+import { FirestorePermissionError } from '@/firebase/errors';
 
 const formSchema = z.object({
   email: z.string().email({ message: 'Invalid email address.' }),
@@ -54,10 +56,22 @@ export default function SignInPage() {
       const userCredential = await signInWithEmailAndPassword(auth, data.email, data.password);
       const user = userCredential.user;
 
-      await addDoc(collection(firestore, 'users', user.uid, 'loginHistory'), {
+      const historyRef = doc(collection(firestore, 'users', user.uid, 'loginHistory'));
+      const historyData = {
         timestamp: serverTimestamp(),
         userAgent: navigator.userAgent,
-      });
+      };
+
+      // Non-blocking write to login history
+      setDoc(historyRef, historyData)
+        .catch(async () => {
+          const permissionError = new FirestorePermissionError({
+            path: historyRef.path,
+            operation: 'create',
+            requestResourceData: historyData,
+          });
+          errorEmitter.emit('permission-error', permissionError);
+        });
 
       toast({
         title: 'Success!',
