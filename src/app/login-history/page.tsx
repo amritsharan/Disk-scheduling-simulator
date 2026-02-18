@@ -10,6 +10,9 @@ import { format } from 'date-fns';
 import { useState, useEffect } from 'react';
 import type { LoginHistory } from '@/lib/types';
 import { useRouter } from 'next/navigation';
+import { Button } from '@/components/ui/button';
+import { ArrowLeft } from 'lucide-react';
+import Link from 'next/link';
 
 function LoginHistoryItem({ history }: { history: LoginHistory & { id: string } }) {
   const [isClient, setIsClient] = useState(false);
@@ -63,6 +66,14 @@ export default function LoginHistoryPage() {
     <div className="flex flex-col min-h-screen">
       <Header />
       <main className="flex-grow container mx-auto p-4 md:p-8">
+        <div className="mb-6">
+          <Button variant="ghost" asChild>
+            <Link href="/" className="flex items-center gap-2">
+              <ArrowLeft className="h-4 w-4" />
+              Back to Simulation Dashboard
+            </Link>
+          </Button>
+        </div>
         <Card>
           <CardHeader>
             <CardTitle>Login History</CardTitle>
