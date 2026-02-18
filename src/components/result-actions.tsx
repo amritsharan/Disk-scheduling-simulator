@@ -4,6 +4,7 @@ import { useState } from "react"
 import { Wand2, FileText } from "lucide-react"
 import jsPDF from "jspdf"
 import autoTable from "jspdf-autotable"
+import ReactMarkdown from 'react-markdown'
 
 import type { SimulationResult, SimulationInput } from "@/lib/types"
 import { Button } from "@/components/ui/button"
@@ -42,7 +43,7 @@ export default function ResultActions({ result, simulationInput }: ResultActions
       setExplanation(generatedExplanation)
     } catch (error) {
       console.error("Failed to get AI explanation:", error)
-      setExplanation("Sorry, I couldn't generate an explanation at this time.")
+      setExplanation("Sorry, I couldn't generate an explanation at this time. Please check your API configuration.")
     } finally {
       setIsLoading(false)
     }
@@ -74,7 +75,8 @@ export default function ResultActions({ result, simulationInput }: ResultActions
 
     autoTable(doc, {
         head: [['Seek Sequence']],
-        body: [[result.seekSequence.join(' → ')]],
+        // Using standard arrow characters '->' instead of UTF-8 arrows for better PDF support
+        body: [[result.seekSequence.join(' -> ')]],
         theme: 'grid'
     });
 
@@ -96,14 +98,14 @@ export default function ResultActions({ result, simulationInput }: ResultActions
           </DialogHeader>
           <ScrollArea className="max-h-[60vh] p-4">
             {isLoading ? (
-              <div className="flex items-center justify-center h-48">
-                <p>Generating explanation...</p>
+              <div className="flex flex-col items-center justify-center h-48 space-y-4">
+                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+                <p className="text-muted-foreground">Generating step-by-step analysis...</p>
               </div>
             ) : (
-              <div
-                className="prose prose-sm dark:prose-invert max-w-none"
-                dangerouslySetInnerHTML={{ __html: explanation.replace(/\n/g, '<br />') }}
-              />
+              <div className="prose prose-sm dark:prose-invert max-w-none">
+                <ReactMarkdown>{explanation}</ReactMarkdown>
+              </div>
             )}
           </ScrollArea>
            <DialogFooter>

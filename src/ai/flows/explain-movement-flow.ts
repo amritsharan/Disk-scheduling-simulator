@@ -16,7 +16,7 @@ const ExplainMovementInputSchema = z.object({
   requests: z.string().describe('The queue of I/O requests as a comma-separated string.'),
   seekSequence: z.string().describe('The sequence of tracks visited by the head, separated by arrows.'),
   totalMovement: z.number().describe('The total number of tracks the head moved.'),
-   direction: z.string().optional().describe('The initial direction of head movement for SCAN/LOOK algorithms.'),
+  direction: z.string().optional().describe('The initial direction of head movement for SCAN/LOOK algorithms.'),
 });
 
 export type ExplainMovementInput = z.infer<typeof ExplainMovementInputSchema>;
@@ -68,8 +68,13 @@ const explainMovementFlow = ai.defineFlow(
     outputSchema: z.string(),
   },
   async (input) => {
-    const { output } = await prompt(input);
-    return output || 'No explanation could be generated.';
+    try {
+      const { output } = await prompt(input);
+      return output || 'No explanation could be generated.';
+    } catch (error) {
+      console.error("Genkit Flow Error:", error);
+      throw error;
+    }
   }
 );
 
@@ -84,7 +89,7 @@ export async function explainMovement(
         algorithm: result.algorithm,
         initialHead,
         requests: requests.join(', '),
-        seekSequence: result.seekSequence.join(' → '),
+        seekSequence: result.seekSequence.join(' -> '),
         totalMovement: result.totalMovement,
         direction,
     };
