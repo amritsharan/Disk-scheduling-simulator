@@ -1,52 +1,59 @@
 {
   "entities": {
-    "SimulationInput": {
+    "SimulationRun": {
       "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "SimulationInput",
+      "title": "SimulationRun",
       "type": "object",
-      "description": "Defines the input parameters for a disk scheduling simulation, including track details, request queue, and initial head conditions.",
+      "description": "Represents a single execution of the disk scheduling simulation with a specific set of input parameters.",
       "properties": {
         "id": {
           "type": "string",
-          "description": "Unique identifier for the SimulationInput entity."
+          "description": "Unique identifier for the SimulationRun entity."
+        },
+        "name": {
+          "type": "string",
+          "description": "A user-defined name or description for this specific simulation run (e.g., 'High Load Test 1', 'FCFS Scenario')."
         },
         "totalTracks": {
           "type": "number",
-          "description": "The total number of available disk tracks in the simulation (e.g., 0 to 199)."
+          "description": "The total number of available disk tracks in the simulated disk."
+        },
+        "initialHeadPosition": {
+          "type": "number",
+          "description": "The starting position of the disk head for this simulation."
+        },
+        "direction": {
+          "type": "string",
+          "description": "The initial direction of the disk head ('Left' or 'Right'), primarily used for SCAN-based algorithms."
         },
         "requestQueue": {
           "type": "array",
-          "description": "An ordered list of disk track numbers representing I/O requests that need to be serviced.",
+          "description": "An ordered list of track numbers representing the disk I/O requests for this simulation.",
           "items": {
             "type": "number"
           }
         },
-        "initialHeadPosition": {
-          "type": "number",
-          "description": "The starting position of the disk head on a track."
-        },
-        "direction": {
+        "runTimestamp": {
           "type": "string",
-          "description": "The initial direction of the disk head ('Left' or 'Right'), primarily used for SCAN-based algorithms to determine the first movement."
-        },
-        "simulationName": {
-          "type": "string",
-          "description": "An optional user-defined name for this set of input parameters, e.g., 'High Load Scenario' or 'Clustered Requests'."
+          "description": "The date and time when this simulation run was performed.",
+          "format": "date-time"
         }
       },
       "required": [
         "id",
+        "name",
         "totalTracks",
-        "requestQueue",
         "initialHeadPosition",
-        "direction"
+        "direction",
+        "requestQueue",
+        "runTimestamp"
       ]
     },
     "AlgorithmResult": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "AlgorithmResult",
       "type": "object",
-      "description": "Stores the calculated results and performance metrics for a single disk scheduling algorithm run within a simulation.",
+      "description": "Stores the calculated results and performance metrics for a specific disk scheduling algorithm within a particular simulation run.",
       "properties": {
         "id": {
           "type": "string",
@@ -54,79 +61,67 @@
         },
         "simulationRunId": {
           "type": "string",
-          "description": "Reference to the SimulationRun this result belongs to. (Relationship: SimulationRun 1:N AlgorithmResult)"
+          "description": "Reference to the SimulationRun entity this result belongs to. (Relationship: SimulationRun 1:N AlgorithmResult)"
         },
         "algorithmName": {
           "type": "string",
-          "description": "The name of the disk scheduling algorithm (e.g., FCFS, SSTF, SCAN, C-SCAN, LOOK, C-LOOK)."
-        },
-        "seekSequence": {
-          "type": "array",
-          "description": "The sequence of track numbers visited by the disk head in the order requests were serviced.",
-          "items": {
-            "type": "number"
-          }
+          "description": "The name of the disk scheduling algorithm (e.g., 'FCFS', 'SSTF', 'SCAN', 'C-SCAN', 'LOOK', 'C-LOOK')."
         },
         "totalHeadMovement": {
           "type": "number",
-          "description": "The total cumulative distance the disk head moved across all serviced requests."
+          "description": "The total number of tracks the disk head moved during the simulation for this algorithm."
         },
         "averageSeekTime": {
           "type": "number",
-          "description": "The average time taken for each seek operation, calculated from total head movement."
+          "description": "The average time taken for each seek operation, based on the assumption of 1ms per track movement."
         },
         "totalSeekTimeMs": {
           "type": "number",
-          "description": "The total cumulative time for all seek operations in milliseconds, assuming 1ms per track movement."
+          "description": "The total time taken for all seek operations in milliseconds, based on the total head movement."
         },
-        "timeComplexity": {
+        "timeComplexityDescription": {
           "type": "string",
-          "description": "A textual representation of the algorithm's time complexity, e.g., 'O(N)' or 'O(N log N)'.",
-          "format": "string"
+          "description": "A textual description of the theoretical time complexity of the algorithm (e.g., 'O(N)', 'O(N^2)')."
         }
       },
       "required": [
         "id",
         "simulationRunId",
         "algorithmName",
-        "seekSequence",
         "totalHeadMovement",
         "averageSeekTime",
-        "totalSeekTimeMs"
+        "totalSeekTimeMs",
+        "timeComplexityDescription"
       ]
     },
-    "SimulationRun": {
+    "SeekSequenceStep": {
       "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "SimulationRun",
+      "title": "SeekSequenceStep",
       "type": "object",
-      "description": "Represents a complete execution of the disk scheduling simulation, linking specific input parameters to the results generated by various algorithms.",
+      "description": "Represents an individual step in the disk head's movement sequence for a specific algorithm's simulation result, used for detailed tracking and visualization.",
       "properties": {
         "id": {
           "type": "string",
-          "description": "Unique identifier for the SimulationRun entity."
+          "description": "Unique identifier for the SeekSequenceStep entity."
         },
-        "runTimestamp": {
+        "algorithmResultId": {
           "type": "string",
-          "description": "The timestamp indicating when this simulation run was executed.",
-          "format": "date-time"
+          "description": "Reference to the AlgorithmResult entity this step belongs to. (Relationship: AlgorithmResult 1:N SeekSequenceStep)"
         },
-        "simulationInputId": {
-          "type": "string",
-          "description": "Reference to the SimulationInput parameters used for this run. (Relationship: SimulationRun 1:1 SimulationInput)"
+        "stepOrder": {
+          "type": "number",
+          "description": "The sequential order of this step in the overall seek sequence, starting from 0 or 1."
         },
-        "algorithmResultIds": {
-          "type": "array",
-          "description": "References to the AlgorithmResult entities generated during this simulation run, one for each algorithm simulated. (Relationship: SimulationRun 1:N AlgorithmResult)",
-          "items": {
-            "type": "string"
-          }
+        "trackNumber": {
+          "type": "number",
+          "description": "The track number the disk head moves to at this step in the sequence."
         }
       },
       "required": [
         "id",
-        "runTimestamp",
-        "simulationInputId",
-        "algorithmResultIds"
+        "algorithmResultId",
+        "stepOrder",
+        "trackNumber"
       ]
     }
   },
@@ -139,33 +134,13 @@
   "firestore": {
     "structure": [
       {
-        "path": "/users/{userId}/simulationInputs/{simulationInputId}",
-        "definition": {
-          "entityName": "SimulationInput",
-          "schema": {
-            "$ref": "#/backend/entities/SimulationInput"
-          },
-          "description": "Stores individual sets of disk scheduling simulation input parameters, owned by a specific user. Includes denormalized 'userId' in the path for authorization independence.",
-          "params": [
-            {
-              "name": "userId",
-              "description": "The unique identifier of the user who owns this simulation input."
-            },
-            {
-              "name": "simulationInputId",
-              "description": "The unique identifier for the specific simulation input document."
-            }
-          ]
-        }
-      },
-      {
         "path": "/users/{userId}/simulationRuns/{simulationRunId}",
         "definition": {
           "entityName": "SimulationRun",
           "schema": {
             "$ref": "#/backend/entities/SimulationRun"
           },
-          "description": "Represents a complete execution of the disk scheduling simulation, linking to specific input parameters and containing references to generated algorithm results. Owned by a specific user. Includes denormalized 'userId' in the path for authorization independence.",
+          "description": "Represents a single disk scheduling simulation run, owned by a specific user. The 'userId' in the path establishes ownership, enabling simple path-based security rules. No additional denormalization for authorization is required within this document itself.",
           "params": [
             {
               "name": "userId",
@@ -173,7 +148,7 @@
             },
             {
               "name": "simulationRunId",
-              "description": "The unique identifier for the specific simulation run document."
+              "description": "The unique identifier for this specific simulation run."
             }
           ]
         }
@@ -185,7 +160,7 @@
           "schema": {
             "$ref": "#/backend/entities/AlgorithmResult"
           },
-          "description": "Stores the performance metrics and seek sequence for a single disk scheduling algorithm run within a specific simulation. Nested under its parent simulation run and user for clear ownership and authorization. The 'simulationRunId' field within the document serves as a data reference, while the path provides authorization context for 'userId' and 'simulationRunId'.",
+          "description": "Stores the calculated results and performance metrics for a specific disk scheduling algorithm within a particular simulation run. This collection is a subcollection of a user's simulation run. For Authorization Independence (Mandate A), each document in this collection MUST include a denormalized 'ownerId' field (matching the 'userId' from the path) to allow direct security rule evaluation without 'get()' calls to parent documents.",
           "params": [
             {
               "name": "userId",
@@ -197,12 +172,40 @@
             },
             {
               "name": "algorithmResultId",
-              "description": "The unique identifier for the specific algorithm result document."
+              "description": "The unique identifier for this specific algorithm result."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/simulationRuns/{simulationRunId}/algorithmResults/{algorithmResultId}/seekSequenceSteps/{seekSequenceStepId}",
+        "definition": {
+          "entityName": "SeekSequenceStep",
+          "schema": {
+            "$ref": "#/backend/entities/SeekSequenceStep"
+          },
+          "description": "Represents an individual step in the disk head's movement sequence for a specific algorithm's simulation result. This collection is deeply nested under a user's simulation run. For Authorization Independence (Mandate A), each document in this collection MUST include a denormalized 'ownerId' field (matching the 'userId' from the path) to enable atomic security rule evaluation.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user who owns the grandparent simulation run."
+            },
+            {
+              "name": "simulationRunId",
+              "description": "The unique identifier of the parent simulation run."
+            },
+            {
+              "name": "algorithmResultId",
+              "description": "The unique identifier of the parent algorithm result."
+            },
+            {
+              "name": "seekSequenceStepId",
+              "description": "The unique identifier for this specific seek sequence step."
             }
           ]
         }
       }
     ],
-    "reasoning": "The recommended Firestore structure is designed around a clear user-centric, hierarchical ownership model to ensure strong authorization independence, simple security rules, and efficient querying for individual users. All primary entities (`SimulationInput`, `SimulationRun`, `AlgorithmResult`) are nested under a user's specific path (`/users/{userId}/...`). This pattern immediately enforces that only the authenticated user (`request.auth.uid`) can access their own data.\n\nAuthorization Independence is achieved by making the `userId` an explicit part of the document path. For example, to access a `SimulationInput`, the security rule only needs to verify that `request.auth.uid == userId` (where `userId` is the wildcard in the path). There is no need for `get()` calls to retrieve a parent `SimulationRun` or `SimulationInput` document to determine access rights for `AlgorithmResult` documents, as the `userId` is already in the `AlgorithmResult`'s full path. Each document implicitly contains its authorization context directly in its path.\n\nThis structure strongly supports QAPs (Queries as Permissions) by segregating data by user ID. When a user requests a list of their simulation inputs (e.g., `/users/{userId}/simulationInputs`), the query automatically restricts results to documents under their `userId`. The security rules simply validate that the `userId` in the path matches `request.auth.uid`, thus preventing unauthorized `list` operations from returning data belonging to other users. Similarly, listing `AlgorithmResult`s for a specific `SimulationRun` is secure because the full path includes the `userId` and `simulationRunId`, allowing rules to enforce ownership and parentage without costly lookups.\n\nKey denormalization for authorization is the explicit inclusion of `userId` in the path of all top-level and sub-collections related to user data. For data integrity and querying, `AlgorithmResult` documents will include `simulationRunId` as a field, which is redundant with the path but valuable for consistency and potentially simpler queries that originate without full path context."
+    "reasoning": "The proposed Firestore structure for the DiskSim Pro project prioritizes security, scalability, and debuggability by strictly adhering to the core design principles. The primary strategy employed is **Authorization Independence via Denormalization** (Mandate A) and **Structural Segregation** (Mandate B), using hierarchical paths for user-owned data (Mandate C).\n\n1.  **User-Owned Data Root**: All persistent simulation data will reside under a user's private path: `/users/{userId}`. This establishes a clear ownership model from the outset. Documents within `/users/{userId}` are accessible only by the authenticated user matching `{userId}`. This segregation ensures that a user's data cannot be accidentally accessed or modified by others.\n\n2.  **Simulation Runs**: Each simulation run is stored as a document in `/users/{userId}/simulationRuns/{simulationRunId}`. The `{userId}` wildcard in the path directly links the `SimulationRun` document to its owner. This structure makes security rules for `SimulationRun` documents extremely simple and efficient: `allow read, write: if request.auth.uid == userId;`. Since the owner ID is directly available in the path, no denormalization is required within the `SimulationRun` document itself for authorization.\n\n3.  **Algorithm Results & Seek Sequence Steps**: The `AlgorithmResult` and `SeekSequenceStep` entities are stored as subcollections of their respective parents: `/users/{userId}/simulationRuns/{simulationRunId}/algorithmResults/{algorithmResultId}` and `/users/{userId}/simulationRuns/{simulationRunId}/algorithmResults/{algorithmResultId}/seekSequenceSteps/{seekSequenceStepId}`. To achieve **Authorization Independence** for these nested entities, the `ownerId` (which is the `userId` from the top-level path) **MUST be denormalized** and stored as a field within every `AlgorithmResult` and `SeekSequenceStep` document. This is critical: instead of a security rule needing to `get()` the parent `SimulationRun` document to verify ownership, it can directly check `resource.data.ownerId == request.auth.uid`. This eliminates expensive and non-atomic `get()` calls in rules, making authorization robust and debuggable, and enabling atomic operations (e.g., creating a `SimulationRun` and its first `AlgorithmResult` in a single batch).\n\n**Support for QAPs (Rules are not Filters):**\nThis design inherently supports Query-Ability Patterns (QAPs) by using path-based ownership and structural segregation. When a user queries their simulation runs (e.g., `/users/${request.auth.uid}/simulationRuns`), all documents returned belong to that user. The same applies to nested subcollections: a query to `/users/${request.auth.uid}/simulationRuns/{simulationRunId}/algorithmResults` will only yield results owned by the authenticated user and tied to that specific simulation. The `list` operation is secure because the `request.auth.uid` is enforced by the path itself (or by the denormalized `ownerId` in subcollections), ensuring that the client only receives data it is authorized to access, without requiring Firestore to filter results post-query. This leads to efficient queries and simpler, more performant security rules."
   }
 }

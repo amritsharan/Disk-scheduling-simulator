@@ -3,119 +3,94 @@ service cloud.firestore {
   match /databases/{database}/documents {
 
     /**
-     * DISK SCHEDULING SIMULATOR - SECURITY RULES
-     * 
-     * Core Philosophy:
-     * This ruleset enforces a strict User-Ownership model. All simulation data is nested 
-     * hierarchically under a specific user's document path. This ensures that data 
-     * visibility and modification rights are inherently tied to the authenticated user's identity.
-     * 
-     * Data Structure:
-     * - /users/{userId}/simulationInputs: User-defined parameters for simulations.
-     * - /users/{userId}/simulationRuns: Historical records of executed simulations.
-     * - /users/{userId}/simulationRuns/{runId}/algorithmResults: Detailed metrics for each algorithm within a run.
-     * 
-     * Key Security Decisions:
-     * 1. Authorization Independence: By including {userId} in every path, we avoid costly get() 
-     *    lookups. A user's UID in the request is compared directly against the path parameter.
-     * 2. Prototyping Flexibility: While authorization is strictly enforced (who can access), 
-     *    data schema validation (types, required fields) is minimized to allow for rapid iteration.
-     * 3. Relational Integrity: We enforce that internal document IDs and parent references 
-     *    match the Firestore path during creation to prevent data orphans or spoofing.
-     * 4. State Safety: Update and Delete operations require the document to exist and 
-     *    be owned by the requester.
+     * DISKSIM PRO SECURITY RULES
+     *
+     * CORE PHILOSOPHY:
+     * This ruleset enforces a strict user-ownership model where all simulation data is 
+     * logically isolated within a user's private data tree. Authorization is primarily 
+     * driven by the authenticated user's ID matching the path.
+     *
+     * DATA STRUCTURE:
+     * All simulation data is nested hierarchically under /users/{userId}. 
+     * - SimulationRun: The top-level execution record.
+     * - AlgorithmResult: Nested sub-results for specific algorithms (e.g., FCFS, SCAN).
+     * - SeekSequenceStep: Detailed movement steps for visualization.
+     *
+     * KEY SECURITY DECISIONS:
+     * 1. Path-Based Authorization: The {userId} wildcard in the document path is the 
+     *    primary source of truth for ownership.
+     * 2. Authorization Independence: Sub-collections (AlgorithmResult and SeekSequenceStep) 
+     *    utilize a denormalized 'ownerId' field. This allows rules to perform atomic 
+     *    checks without needing to read parent documents (avoiding get() latency/cost).
+     * 3. Prototyping Flexibility: Rules enforce relational integrity (correct owner 
+     *    assignment) but do not restrict data types or schemas to allow for rapid UI/UX iteration.
+     * 4. State Safety: All update and delete operations verify document existence 
+     *    before proceeding to prevent orphan requests.
      */
 
     // --- GLOBAL HELPER FUNCTIONS ---
 
-    /** @description Checks if the request is from an authenticated user. */
     function isSignedIn() {
       return request.auth != null;
     }
 
-    /** @description Checks if the authenticated user's UID matches the provided userId. */
     function isOwner(userId) {
       return isSignedIn() && request.auth.uid == userId;
     }
 
-    /** @description Checks if the document exists and the requester is the owner. Used for updates/deletes. */
     function isExistingOwner(userId) {
       return resource != null && isOwner(userId);
+    }
+
+    function isRelationalFieldValid(fieldValue, expectedValue) {
+      return fieldValue == expectedValue;
+    }
+
+    function isImmutable(field) {
+      return request.resource.data[field] == resource.data[field];
     }
 
     // --- COLLECTION RULES ---
 
     /**
-     * @description Rules for SimulationInput entities. Users manage their own sets of input parameters.
-     * @path /users/{userId}/simulationInputs/{simulationInputId}
-     * @allow (create) User 'abc' creates a doc at /users/abc/simulationInputs/input123.
-     * @deny (read) User 'xyz' attempts to list /users/abc/simulationInputs.
-     * @principle Ownership and Path-Data Consistency.
-     */
-    match /users/{userId}/simulationInputs/{simulationInputId} {
-      allow get, list: if isOwner(userId);
-      
-      allow create: if isOwner(userId) 
-        && request.resource.data.id == simulationInputId;
-        
-      allow update: if isExistingOwner(userId) 
-        && request.resource.data.id == resource.data.id;
-        
-      allow delete: if isExistingOwner(userId);
-    }
-
-    /**
-     * @description Rules for SimulationRun entities. Tracks simulation history for a specific user.
+     * @description Rules for SimulationRun documents.
      * @path /users/{userId}/simulationRuns/{simulationRunId}
-     * @allow (get) User 'abc' retrieves their simulation run 'run_01'.
-     * @deny (update) User 'abc' attempts to change the 'id' of an existing run.
-     * @principle User-scoped data segregation.
+     * @allow (create) If auth.uid matches path {userId}.
+     * @deny (list) If auth.uid does not match path {userId}.
+     * @principle Restricts access to a user's own data tree via path-based ownership.
      */
     match /users/{userId}/simulationRuns/{simulationRunId} {
       allow get, list: if isOwner(userId);
-      
-      allow create: if isOwner(userId) 
-        && request.resource.data.id == simulationRunId;
-        
-      allow update: if isExistingOwner(userId) 
-        && request.resource.data.id == resource.data.id;
-        
-      allow delete: if isExistingOwner(userId);
+      allow create: if isOwner(userId);
+      allow update, delete: if isExistingOwner(userId);
 
       /**
-       * @description Rules for AlgorithmResult entities. Nested metrics for specific simulation algorithms.
+       * @description Rules for AlgorithmResult documents.
        * @path /users/{userId}/simulationRuns/{simulationRunId}/algorithmResults/{algorithmResultId}
-       * @allow (create) User 'abc' saves FCFS results for run 'run_01'.
-       * @deny (create) User 'abc' attempts to save results where internal simulationRunId doesn't match the path.
-       * @principle Nested ownership and relational integrity.
+       * @allow (create) If auth.uid matches path and data.ownerId matches path.
+       * @deny (update) If attempt is made to change the 'ownerId' field.
+       * @principle Uses denormalized ownership fields for high-performance authorization.
        */
       match /algorithmResults/{algorithmResultId} {
         allow get, list: if isOwner(userId);
-        
-        allow create: if isOwner(userId) 
-          && request.resource.data.id == algorithmResultId
-          && request.resource.data.simulationRunId == simulationRunId;
-          
-        allow update: if isExistingOwner(userId) 
-          && request.resource.data.id == resource.data.id
-          && request.resource.data.simulationRunId == resource.data.simulationRunId;
-          
+        allow create: if isOwner(userId) && isRelationalFieldValid(request.resource.data.ownerId, userId);
+        allow update: if isExistingOwner(userId) && isImmutable('ownerId');
         allow delete: if isExistingOwner(userId);
-      }
-    }
 
-    /**
-     * @description Placeholder for user root document. Required if the app needs to store user-level metadata.
-     * @path /users/{userId}
-     * @allow (create) User 'abc' creates their own user profile document.
-     * @principle Self-creation and ownership.
-     */
-    match /users/{userId} {
-      allow get: if isOwner(userId);
-      allow list: if false; // Users should not be listable for privacy.
-      allow create: if isOwner(userId);
-      allow update: if isExistingOwner(userId);
-      allow delete: if isExistingOwner(userId);
+        /**
+         * @description Rules for SeekSequenceStep documents.
+         * @path /users/{userId}/simulationRuns/{simulationRunId}/algorithmResults/{algorithmResultId}/seekSequenceSteps/{seekSequenceStepId}
+         * @allow (create) If auth.uid matches path and data.ownerId matches path.
+         * @deny (get) If auth.uid does not match path {userId}.
+         * @principle Enforces relational integrity across deeply nested subcollections.
+         */
+        match /seekSequenceSteps/{seekSequenceStepId} {
+          allow get, list: if isOwner(userId);
+          allow create: if isOwner(userId) && isRelationalFieldValid(request.resource.data.ownerId, userId);
+          allow update: if isExistingOwner(userId) && isImmutable('ownerId');
+          allow delete: if isExistingOwner(userId);
+        }
+      }
     }
   }
 }
