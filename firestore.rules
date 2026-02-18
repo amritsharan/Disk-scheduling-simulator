@@ -3,90 +3,119 @@ service cloud.firestore {
   match /databases/{database}/documents {
 
     /**
-     * DISK SCHEDULING SIMULATOR SECURITY RULES
+     * DISK SCHEDULING SIMULATOR - SECURITY RULES
      * 
      * Core Philosophy:
-     * This ruleset enforces a strict user-ownership model. Every piece of data is nested 
-     * under a specific user's path, ensuring that users can only access and modify their 
-     * own simulations and results.
+     * This ruleset enforces a strict User-Ownership model. All simulation data is nested 
+     * hierarchically under a specific user's document path. This ensures that data 
+     * visibility and modification rights are inherently tied to the authenticated user's identity.
      * 
      * Data Structure:
-     * The hierarchy follows a user-centric tree: /users/{userId} -> simulationRuns -> algorithmResults.
-     * This structure allows for natural partitioning of data per user.
+     * - /users/{userId}/simulationInputs: User-defined parameters for simulations.
+     * - /users/{userId}/simulationRuns: Historical records of executed simulations.
+     * - /users/{userId}/simulationRuns/{runId}/algorithmResults: Detailed metrics for each algorithm within a run.
      * 
      * Key Security Decisions:
-     * 1. Ownership Isolation: Users are strictly forbidden from reading or writing to any 
-     *    document outside of their own /users/{userId} tree.
-     * 2. Denormalization for Authorization: While the path provides the primary security 
-     *    boundary, the rules enforce that documents (SimulationRuns and AlgorithmResults) 
-     *    contain an 'ownerId' field that matches the path and the user's UID. This creates 
-     *    "Authorization Independence," allowing for efficient, single-document lookups.
-     * 3. Prototyping Flexibility: To allow for rapid development, these rules do not 
-     *    enforce strict data types or schemas for general content (e.g., track numbers, 
-     *    algorithm names). They only enforce relational integrity for fields critical 
-     *    to authorization.
-     * 4. Anonymous Support: The rules fully support both password and anonymous 
-     *    authentication providers by relying on the unique UID provided by Firebase Auth.
+     * 1. Authorization Independence: By including {userId} in every path, we avoid costly get() 
+     *    lookups. A user's UID in the request is compared directly against the path parameter.
+     * 2. Prototyping Flexibility: While authorization is strictly enforced (who can access), 
+     *    data schema validation (types, required fields) is minimized to allow for rapid iteration.
+     * 3. Relational Integrity: We enforce that internal document IDs and parent references 
+     *    match the Firestore path during creation to prevent data orphans or spoofing.
+     * 4. State Safety: Update and Delete operations require the document to exist and 
+     *    be owned by the requester.
      */
 
-    // --- Helper Functions ---
+    // --- GLOBAL HELPER FUNCTIONS ---
 
-    /** @description Checks if the request is made by an authenticated user. */
+    /** @description Checks if the request is from an authenticated user. */
     function isSignedIn() {
       return request.auth != null;
     }
 
-    /** @description Checks if the authenticated user matches the provided userId. */
+    /** @description Checks if the authenticated user's UID matches the provided userId. */
     function isOwner(userId) {
       return isSignedIn() && request.auth.uid == userId;
     }
 
-    /** @description Verifies document existence and checks if the authenticated user is the owner. */
+    /** @description Checks if the document exists and the requester is the owner. Used for updates/deletes. */
     function isExistingOwner(userId) {
       return resource != null && isOwner(userId);
     }
 
-    // --- Collection Rules ---
+    // --- COLLECTION RULES ---
 
     /**
-     * @description Rules for the root user document.
-     * @path /users/{userId}
-     * @allow (create) if auth.uid == 'user_123' and document path is /users/user_123.
-     * @deny (read) if auth.uid == 'user_456' but path is /users/user_123.
-     * @principle Ownership: Users can only manage their own root profile document.
+     * @description Rules for SimulationInput entities. Users manage their own sets of input parameters.
+     * @path /users/{userId}/simulationInputs/{simulationInputId}
+     * @allow (create) User 'abc' creates a doc at /users/abc/simulationInputs/input123.
+     * @deny (read) User 'xyz' attempts to list /users/abc/simulationInputs.
+     * @principle Ownership and Path-Data Consistency.
      */
-    match /users/{userId} {
+    match /users/{userId}/simulationInputs/{simulationInputId} {
       allow get, list: if isOwner(userId);
-      allow create: if isOwner(userId);
-      allow update, delete: if isExistingOwner(userId);
+      
+      allow create: if isOwner(userId) 
+        && request.resource.data.id == simulationInputId;
+        
+      allow update: if isExistingOwner(userId) 
+        && request.resource.data.id == resource.data.id;
+        
+      allow delete: if isExistingOwner(userId);
+    }
+
+    /**
+     * @description Rules for SimulationRun entities. Tracks simulation history for a specific user.
+     * @path /users/{userId}/simulationRuns/{simulationRunId}
+     * @allow (get) User 'abc' retrieves their simulation run 'run_01'.
+     * @deny (update) User 'abc' attempts to change the 'id' of an existing run.
+     * @principle User-scoped data segregation.
+     */
+    match /users/{userId}/simulationRuns/{simulationRunId} {
+      allow get, list: if isOwner(userId);
+      
+      allow create: if isOwner(userId) 
+        && request.resource.data.id == simulationRunId;
+        
+      allow update: if isExistingOwner(userId) 
+        && request.resource.data.id == resource.data.id;
+        
+      allow delete: if isExistingOwner(userId);
 
       /**
-       * @description Rules for simulation runs created by a user.
-       * @path /users/{userId}/simulationRuns/{simulationRunId}
-       * @allow (create) if auth.uid matches path and 'ownerId' field in data.
-       * @deny (update) if the 'ownerId' field is being changed to a different user.
-       * @principle Relational Integrity: Enforces that the data matches the path ownership.
+       * @description Rules for AlgorithmResult entities. Nested metrics for specific simulation algorithms.
+       * @path /users/{userId}/simulationRuns/{simulationRunId}/algorithmResults/{algorithmResultId}
+       * @allow (create) User 'abc' saves FCFS results for run 'run_01'.
+       * @deny (create) User 'abc' attempts to save results where internal simulationRunId doesn't match the path.
+       * @principle Nested ownership and relational integrity.
        */
-      match /simulationRuns/{simulationRunId} {
+      match /algorithmResults/{algorithmResultId} {
         allow get, list: if isOwner(userId);
-        allow create: if isOwner(userId) && request.resource.data.ownerId == userId;
-        allow update: if isExistingOwner(userId) && request.resource.data.ownerId == resource.data.ownerId;
+        
+        allow create: if isOwner(userId) 
+          && request.resource.data.id == algorithmResultId
+          && request.resource.data.simulationRunId == simulationRunId;
+          
+        allow update: if isExistingOwner(userId) 
+          && request.resource.data.id == resource.data.id
+          && request.resource.data.simulationRunId == resource.data.simulationRunId;
+          
         allow delete: if isExistingOwner(userId);
-
-        /**
-         * @description Rules for algorithm results within a specific simulation run.
-         * @path /users/{userId}/simulationRuns/{simulationRunId}/algorithmResults/{algorithmResultId}
-         * @allow (list) if auth.uid matches the parent user path.
-         * @deny (create) if the 'ownerId' in the result doesn't match the user in the path.
-         * @principle Deep Nesting Ownership: Extends user ownership to deeply nested subcollections.
-         */
-        match /algorithmResults/{algorithmResultId} {
-          allow get, list: if isOwner(userId);
-          allow create: if isOwner(userId) && request.resource.data.ownerId == userId;
-          allow update: if isExistingOwner(userId) && request.resource.data.ownerId == resource.data.ownerId;
-          allow delete: if isExistingOwner(userId);
-        }
       }
+    }
+
+    /**
+     * @description Placeholder for user root document. Required if the app needs to store user-level metadata.
+     * @path /users/{userId}
+     * @allow (create) User 'abc' creates their own user profile document.
+     * @principle Self-creation and ownership.
+     */
+    match /users/{userId} {
+      allow get: if isOwner(userId);
+      allow list: if false; // Users should not be listable for privacy.
+      allow create: if isOwner(userId);
+      allow update: if isExistingOwner(userId);
+      allow delete: if isExistingOwner(userId);
     }
   }
 }
